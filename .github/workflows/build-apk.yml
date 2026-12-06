@@ -49,8 +49,23 @@ jobs:
 
       - name: Clé de signature fixe (mises à jour sans désinstaller)
         run: |
-          mkdir -p ~/.android
-          cp signing/debug.keystore ~/.android/debug.keystore
+          python3 - <<'PY'
+          p = "android/app/build.gradle"
+          g = open(p).read()
+          block = '''android {
+              signingConfigs {
+                  debug {
+                      storeFile file("../../signing/debug.keystore")
+                      storePassword "android"
+                      keyAlias "androiddebugkey"
+                      keyPassword "android"
+                  }
+              }
+          '''
+          assert g.count("android {") >= 1
+          open(p, "w").write(g.replace("android {", block, 1))
+          PY
+          grep -n "signingConfigs" -A8 android/app/build.gradle | head -12
 
       - name: Compiler l'APK
         working-directory: android
@@ -63,7 +78,7 @@ jobs:
           ACTUAL=$(keytool -printcert -jarfile "$APK" | grep -m1 'SHA256:' | awk '{print $2}')
           echo "Erwartet: $EXPECTED"
           echo "APK     : $ACTUAL"
-          [ -n "$EXPECTED" ] && [ "$EXPECTED" = "$ACTUAL" ] || { echo "::error::APK ist nicht mit dem festen Schlüssel signiert"; exit 1; }
+          [ -n "$EXPECTED" ] && [ "$EXPECTED" = "$ACTUAL" ] || { echo "::error::APK nicht mit festem Schlüssel signiert. erwartet=$EXPECTED apk=$ACTUAL"; exit 1; }
           echo "SIG=$ACTUAL" >> "$GITHUB_ENV"
 
       - name: Release GitHub avec l'APK
