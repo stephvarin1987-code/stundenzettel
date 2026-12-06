@@ -135,7 +135,7 @@
   }
   .nav button{
     flex:1; height:var(--nav-h); background:none; color:var(--steel-light);
-    font-size:15px; border-top:3px solid transparent; margin-top:-3px;
+    font-size:14px; border-top:3px solid transparent; margin-top:-3px;
   }
   .nav button.active{color:#fff; border-top-color:var(--orange);}
 
@@ -148,6 +148,33 @@
   }
   .toast.show{display:flex;}
   .toast button{background:none; color:var(--orange); font-size:15px; padding:4px 0;}
+
+  /* ---------- Einstellungen ---------- */
+  .hint{font-size:13px; color:var(--steel); margin:0 0 14px; line-height:1.45;}
+  .switch-row{display:flex; justify-content:space-between; align-items:center; padding:2px 0 16px;}
+  .switch-row span{font-weight:600; font-size:15px;}
+  input[type=checkbox].tgl{
+    width:52px; height:30px; padding:0; border:none; border-radius:15px; flex:none;
+    background:var(--steel-light); position:relative; cursor:pointer; transition:background .15s;
+  }
+  input[type=checkbox].tgl::after{
+    content:''; position:absolute; top:3px; left:3px; width:24px; height:24px;
+    border-radius:50%; background:#fff; transition:left .15s;
+  }
+  input[type=checkbox].tgl:checked{background:var(--orange);}
+  input[type=checkbox].tgl:checked::after{left:25px;}
+  .days{display:flex; gap:6px; margin-bottom:16px;}
+  .day-chip{
+    flex:1; padding:12px 0; font-size:15px; background:#fff; color:var(--steel);
+    border:1px solid var(--steel-light);
+  }
+  .day-chip.on{background:var(--asphalt); border-color:var(--asphalt); color:#fff;}
+  .btn-secondary{width:100%; padding:15px; background:var(--asphalt); color:#fff;}
+  .btn-outline{
+    width:100%; padding:14px; margin-top:8px; background:transparent;
+    color:var(--asphalt); border:1px solid var(--asphalt);
+  }
+  .msg.ok{color:#3f7d4f;}
 </style>
 </head>
 
@@ -210,9 +237,39 @@
     <div id="log"></div>
   </section>
 
+  <!-- Vue 3 : réglages (rappel + sauvegarde) -->
+  <section class="view" id="view-settings">
+    <div class="card">
+      <h2>Erinnerung</h2>
+      <p class="hint" id="rem-hint" hidden>Erinnerungen funktionieren nur in der installierten Android-App.</p>
+      <div class="switch-row">
+        <span>Tägliche Erinnerung</span>
+        <input type="checkbox" class="tgl" id="rem-on" aria-label="Tägliche Erinnerung">
+      </div>
+      <div class="field" style="max-width:150px">
+        <label for="rem-time">Uhrzeit</label>
+        <input type="time" id="rem-time" value="16:00">
+      </div>
+      <label>Wochentage</label>
+      <div class="days" id="rem-days"></div>
+      <button class="btn-outline" id="rem-test" style="margin-top:0">Test-Erinnerung (in 5 Sekunden)</button>
+      <div class="msg" id="rem-msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Datensicherung</h2>
+      <p class="hint">Speichere alle Einträge als Datei (z. B. in Google Drive oder per WhatsApp an dich selbst) und stelle sie bei einem neuen Handy wieder her.</p>
+      <button class="btn-secondary" id="bk-export">Sicherung erstellen</button>
+      <button class="btn-outline" id="bk-import">Sicherung wiederherstellen</button>
+      <input type="file" id="bk-file" hidden>
+      <div class="msg" id="bk-msg"></div>
+    </div>
+  </section>
+
   <nav class="nav">
     <button class="active" id="nav-new">Neuer Eintrag</button>
     <button id="nav-history">Verlauf</button>
+    <button id="nav-settings">Einstellungen</button>
   </nav>
 
   <div class="toast" id="toast"><span id="toast-text"></span><button id="toast-undo" hidden>Rückgängig</button></div>
@@ -284,15 +341,15 @@
   const esc = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
 
   /* ---------- Navigation par onglets ---------- */
+  const TABS = ['new', 'history', 'settings'];
   const go = name => {
-    $('view-new').classList.toggle('active', name === 'new');
-    $('view-history').classList.toggle('active', name === 'history');
-    $('nav-new').classList.toggle('active', name === 'new');
-    $('nav-history').classList.toggle('active', name === 'history');
+    TABS.forEach(t => {
+      $('view-' + t).classList.toggle('active', t === name);
+      $('nav-' + t).classList.toggle('active', t === name);
+    });
     window.scrollTo(0, 0);
   };
-  $('nav-new').addEventListener('click', () => go('new'));
-  $('nav-history').addEventListener('click', () => go('history'));
+  TABS.forEach(t => $('nav-' + t).addEventListener('click', () => go(t)));
 
   /* ---------- Messages ---------- */
   let msgTimer, toastTimer;
@@ -459,9 +516,160 @@
     render();
   });
 
+  /* ---------- App native (Capacitor) ---------- */
+  const cap = window.Capacitor;
+  const isNative = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+  const plugin = name => (cap && cap.Plugins && cap.Plugins[name]) || null;
+
+  const flash = (id, text, ok) => {
+    const el = $(id);
+    el.textContent = text;
+    el.classList.toggle('ok', !!ok);
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.textContent = ''; }, 6000);
+  };
+
+  /* ---------- Rappel quotidien (notifications locales) ---------- */
+  const REM_KEY = 'stundenzettel.reminder';
+  const REM_DEFAULT = { on: false, time: '16:00', days: [1, 2, 3, 4, 5] };   // 1 = lundi … 7 = dimanche
+  const DAYS = [['Mo',1], ['Di',2], ['Mi',3], ['Do',4], ['Fr',5], ['Sa',6], ['So',7]];
+  const NOTIF_BASE = 100;                                  // ids 101…107 = un par jour de semaine
+  const capWeekday = iso => (iso % 7) + 1;                 // Capacitor : 1 = dimanche … 7 = samedi
+
+  const loadRem = () => {
+    try { return Object.assign({}, REM_DEFAULT, JSON.parse(localStorage.getItem(REM_KEY))); }
+    catch { return { ...REM_DEFAULT }; }
+  };
+  let rem = loadRem();
+  const saveRem = () => { try { localStorage.setItem(REM_KEY, JSON.stringify(rem)); } catch {} };
+
+  function renderRem(){
+    $('rem-on').checked = rem.on;
+    $('rem-time').value = rem.time;
+    $('rem-hint').hidden = isNative;
+    $('rem-days').innerHTML = DAYS.map(([n, d]) =>
+      `<button type="button" class="day-chip${rem.days.includes(d) ? ' on' : ''}" data-d="${d}">${n}</button>`).join('');
+  }
+
+  async function ensurePermission(LN){
+    const cur = await LN.checkPermissions();
+    if (cur.display === 'granted') return true;
+    const res = await LN.requestPermissions();
+    return res.display === 'granted';
+  }
+
+  async function applyReminder(feedback){
+    const LN = plugin('LocalNotifications');
+    if (!isNative || !LN){
+      if (feedback) flash('rem-msg', 'Nur in der installierten App verfügbar.', false);
+      return;
+    }
+    try {
+      // Toujours repartir de zéro : évite les doublons et les anciens horaires
+      await LN.cancel({ notifications: [1,2,3,4,5,6,7].map(d => ({ id: NOTIF_BASE + d })) });
+      if (!rem.on || !rem.days.length){
+        if (feedback) flash('rem-msg', rem.on ? 'Bitte mindestens einen Wochentag wählen.' : 'Erinnerung ausgeschaltet.', !rem.on);
+        return;
+      }
+      if (!(await ensurePermission(LN))){
+        rem.on = false; saveRem(); renderRem();
+        flash('rem-msg', 'Benachrichtigungen sind blockiert. Bitte in den Android-Einstellungen der App erlauben.', false);
+        return;
+      }
+      const [hour, minute] = rem.time.split(':').map(Number);
+      await LN.schedule({ notifications: rem.days.map(d => ({
+        id: NOTIF_BASE + d,
+        title: 'Stundenzettel',
+        body: 'Arbeitszeit und Einsatzort eintragen',
+        schedule: { on: { weekday: capWeekday(d), hour, minute }, allowWhileIdle: true }
+      })) });
+      if (feedback){
+        const names = DAYS.filter(([, d]) => rem.days.includes(d)).map(([n]) => n).join(', ');
+        flash('rem-msg', `Erinnerung aktiv: ${names} um ${rem.time} Uhr.`, true);
+      }
+    } catch (e){
+      flash('rem-msg', 'Erinnerung fehlgeschlagen: ' + (e && e.message ? e.message : e), false);
+    }
+  }
+
+  $('rem-on').addEventListener('change', e => { rem.on = e.target.checked; saveRem(); applyReminder(true); });
+  $('rem-time').addEventListener('change', e => { if (e.target.value){ rem.time = e.target.value; saveRem(); applyReminder(true); } });
+  $('rem-days').addEventListener('click', e => {
+    const b = e.target.closest('.day-chip');
+    if (!b) return;
+    const d = Number(b.dataset.d);
+    rem.days = rem.days.includes(d) ? rem.days.filter(x => x !== d) : [...rem.days, d].sort();
+    saveRem(); renderRem(); applyReminder(true);
+  });
+  $('rem-test').addEventListener('click', async () => {
+    const LN = plugin('LocalNotifications');
+    if (!isNative || !LN) return flash('rem-msg', 'Nur in der installierten App verfügbar.', false);
+    try {
+      if (!(await ensurePermission(LN))) return flash('rem-msg', 'Benachrichtigungen sind blockiert.', false);
+      await LN.schedule({ notifications: [{ id: 199, title: 'Stundenzettel', body: 'Test: So sieht die Erinnerung aus.',
+        schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] });
+      flash('rem-msg', 'Test gesendet – die Benachrichtigung erscheint in 5 Sekunden.', true);
+    } catch (e){ flash('rem-msg', 'Test fehlgeschlagen: ' + (e && e.message ? e.message : e), false); }
+  });
+
+  /* ---------- Sauvegarde / restauration (fichier JSON) ---------- */
+  async function exportBackup(){
+    const name = 'stundenzettel-sicherung-' + todayISO() + '.json';
+    const payload = JSON.stringify({ app: 'stundenzettel', version: 1, exported: new Date().toISOString(), entries }, null, 2);
+    try {
+      const FS = plugin('Filesystem'), SH = plugin('Share');
+      if (isNative && FS && SH){
+        await FS.writeFile({ path: name, data: payload, directory: 'CACHE', encoding: 'utf8' });
+        const { uri } = await FS.getUri({ path: name, directory: 'CACHE' });
+        await SH.share({ title: 'Stundenzettel Sicherung', files: [uri], dialogTitle: 'Sicherung speichern' });
+      } else {                                              // navigateur : téléchargement classique
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+        a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      }
+      flash('bk-msg', `Sicherung erstellt (${entries.length} Einträge).`, true);
+    } catch (e){
+      if (/cancel/i.test(String(e && e.message))) return;   // partage annulé par l'utilisateur
+      flash('bk-msg', 'Sicherung fehlgeschlagen: ' + (e && e.message ? e.message : e), false);
+    }
+  }
+
+  async function importBackup(file){
+    try {
+      const data = JSON.parse(await file.text());
+      const list = Array.isArray(data) ? data : data.entries;
+      if (!Array.isArray(list)) throw new Error('format');
+      const valid = list
+        .filter(e => e && e.id && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && typeof e.loc === 'string' && e.start && e.end)
+        .map(e => ({ id: String(e.id), date: e.date, loc: e.loc, start: e.start, end: e.end,
+                     breakMin: Number(e.breakMin) || 0, note: typeof e.note === 'string' ? e.note : '' }));
+      if (!valid.length) throw new Error('empty');
+      // Fusion par id : rien n'est supprimé, les entrées identiques sont écrasées
+      const byId = new Map(entries.map(e => [e.id, e]));
+      let added = 0;
+      valid.forEach(e => { if (!byId.has(e.id)) added++; byId.set(e.id, e); });
+      entries = [...byId.values()];
+      if (!persist()) return;
+      render();
+      flash('bk-msg', `${valid.length} Einträge gelesen, ${added} neu hinzugefügt.`, true);
+    } catch {
+      flash('bk-msg', 'Datei konnte nicht gelesen werden. Bitte eine Sicherungsdatei wählen.', false);
+    }
+  }
+
+  $('bk-export').addEventListener('click', exportBackup);
+  $('bk-import').addEventListener('click', () => $('bk-file').click());
+  $('bk-file').addEventListener('change', e => {
+    const file = e.target.files[0];
+    e.target.value = '';                                    // permet de rechoisir le même fichier
+    if (file) importBackup(file);
+  });
+
   /* ---------- Démarrage ---------- */
   resetForm();
   render();
+  renderRem();
+  if (rem.on) applyReminder(false);                         // resynchronise les notifications au lancement
 
   // Demande au navigateur de ne pas purger les données automatiquement
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();

@@ -32,6 +32,12 @@ jobs:
           cp -r android-icons/* android/app/src/main/res/
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           sed -i 's|<activity|<activity android:screenOrientation="portrait"|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|<application|<uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <application|' android/app/src/main/AndroidManifest.xml
+
+      - name: Clé de signature fixe (mises à jour sans désinstaller)
+        run: |
+          mkdir -p ~/.android
+          cp signing/debug.keystore ~/.android/debug.keystore
 
       - name: Compiler l'APK
         working-directory: android
