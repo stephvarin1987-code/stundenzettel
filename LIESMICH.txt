@@ -1,0 +1,6 @@
+APK ERSTELLEN (ohne Android Studio)
+1. Auf github.com ein neues Repository anlegen (privat reicht).
+2. Den Inhalt dieses Ordners hochladen (Add file > Upload files). Wichtig: den versteckten Ordner .github mit hochladen.
+3. Tab "Actions" > "Build APK" > "Run workflow". Dauer ca. 5 Minuten.
+4. Fertigen Lauf öffnen > unten "Artifacts" > "Stundenzettel-APK" herunterladen > ZIP entpacken > app-debug.apk aufs Handy.
+5. Auf dem Handy die APK öffnen und "Installation aus unbekannter Quelle" erlauben.

@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#26282b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stundenzettel">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="fonts.css">
+<title>Stundenzettel</title>
+
+<style>
+  /* ---------- Design tokens ---------- */
+  :root{
+    --asphalt:#26282b;
+    --paper:#f4f1ea;
+    --orange:#e8600c;
+    --steel:#6b7580;
+    --steel-light:#c6cbd1;
+    --danger:#b23a3a;
+    --line:#e4dfd2;
+    --nav-h:64px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; background:var(--paper); color:var(--asphalt);
+    font-family:'Inter',system-ui,sans-serif;}
+  body{min-height:100dvh; padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);}
+
+  /* ---------- Header ---------- */
+  .header{
+    position:sticky; top:0; z-index:5;
+    background:var(--asphalt); color:var(--paper);
+    padding:calc(14px + env(safe-area-inset-top)) 20px 12px;
+    border-bottom:5px solid var(--orange);
+  }
+  .header h1{
+    margin:0; font-family:'Barlow Condensed',sans-serif; font-weight:700;
+    font-size:30px; letter-spacing:.5px; line-height:1;
+  }
+  .header p{margin:4px 0 0; font-size:13px; color:var(--steel-light);}
+
+  /* ---------- Layout ---------- */
+  .view{display:none; max-width:640px; margin:0 auto; padding:0 16px;}
+  .view.active{display:block;}
+  .card{
+    background:#fff; border:1px solid #ddd7c9; border-left:4px solid var(--asphalt);
+    margin-top:18px; padding:18px;
+  }
+  .card h2{
+    margin:0 0 14px; font-family:'Barlow Condensed',sans-serif; font-size:22px;
+    font-weight:700; text-transform:uppercase; letter-spacing:.5px;
+  }
+
+  /* ---------- Form ---------- */
+  label{display:block; font-size:12px; font-weight:600; color:var(--steel); margin-bottom:4px;}
+  .field{margin-bottom:14px;}
+  .row2{display:flex; gap:12px;}
+  .row2 > div{flex:1;}
+  input, textarea{
+    width:100%; font-family:inherit; font-size:16px; /* 16px = pas de zoom auto sur iOS */
+    padding:12px 10px; border:1px solid #ccc5b3; border-radius:0;
+    background:var(--paper); color:var(--asphalt); -webkit-appearance:none; appearance:none;
+  }
+  input:focus, textarea:focus{outline:2px solid var(--orange); outline-offset:0;}
+  textarea{min-height:56px; resize:vertical;}
+  .duration{
+    font-family:'Barlow Condensed',sans-serif; font-size:15px; color:var(--steel);
+    margin:-4px 0 14px;
+  }
+  .duration b{font-size:18px; color:var(--asphalt);}
+  button{
+    font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:17px;
+    letter-spacing:.5px; text-transform:uppercase; cursor:pointer; border:none;
+  }
+  .btn-primary{width:100%; background:var(--orange); color:#fff; padding:16px;}
+  .btn-primary:active{background:#c94f08;}
+  .btn-cancel{
+    width:100%; margin-top:8px; padding:13px; background:transparent;
+    color:var(--steel); border:1px solid var(--steel-light);
+  }
+  .msg{font-size:13px; color:var(--danger); text-align:center; margin-top:10px; min-height:1em;}
+
+  /* ---------- History ---------- */
+  .toolbar{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:16px; font-size:12px; font-weight:600; color:var(--steel);
+    text-transform:uppercase; letter-spacing:.5px;
+  }
+  .sort-btn{
+    background:#fff; border:1px solid var(--steel-light); color:var(--asphalt);
+    font-family:'Inter',sans-serif; font-size:13px; font-weight:600;
+    text-transform:none; letter-spacing:0; padding:9px 12px;
+  }
+  .week{margin-top:22px;}
+  .week-head{
+    display:flex; justify-content:space-between; align-items:baseline;
+    border-bottom:2px solid var(--asphalt); padding-bottom:6px;
+  }
+  .week-head .label{
+    font-family:'Barlow Condensed',sans-serif; font-size:14px; font-weight:700;
+    text-transform:uppercase; color:var(--steel); letter-spacing:.5px;
+  }
+  .week-head .total{font-family:'Barlow Condensed',sans-serif; font-size:21px; font-weight:700;}
+  .entry{display:flex; align-items:center; gap:10px; padding:14px 0; border-bottom:1px solid var(--line);}
+  .entry .day{
+    width:48px; text-align:center; line-height:1.1;
+    font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:21px;
+  }
+  .entry .day span{display:block; font-size:11px; font-weight:600; color:var(--steel); text-transform:uppercase;}
+  .entry .details{flex:1; min-width:0;}
+  .entry .loc{font-weight:600; font-size:15px; overflow-wrap:anywhere;}
+  .entry .time{font-size:13px; color:var(--steel); margin-top:2px;}
+  .entry .note{font-size:13px; color:var(--steel); font-style:italic; margin-top:2px; overflow-wrap:anywhere;}
+  .entry .hours{
+    font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:19px;
+    color:var(--orange); min-width:52px; text-align:right;
+  }
+  .entry .actions{display:flex; gap:6px;}
+  .icon-btn{
+    width:40px; height:40px; padding:0; font-size:16px; background:none;
+    border:1px solid var(--steel-light); color:var(--steel);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .icon-btn.danger{color:var(--danger);}
+  .empty{text-align:center; color:var(--steel); padding:48px 20px; font-size:14px;}
+  .empty b{display:block; font-family:'Barlow Condensed',sans-serif; font-size:20px; color:var(--asphalt); margin-bottom:4px;}
+
+  /* ---------- Bottom navigation ---------- */
+  .nav{
+    position:fixed; left:0; right:0; bottom:0; z-index:6; display:flex;
+    background:var(--asphalt); border-top:3px solid var(--orange);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .nav button{
+    flex:1; height:var(--nav-h); background:none; color:var(--steel-light);
+    font-size:15px; border-top:3px solid transparent; margin-top:-3px;
+  }
+  .nav button.active{color:#fff; border-top-color:var(--orange);}
+
+  /* ---------- Toast (confirmation + annuler) ---------- */
+  .toast{
+    position:fixed; left:50%; transform:translateX(-50%); z-index:7;
+    bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px);
+    background:var(--asphalt); color:#fff; padding:12px 16px; font-size:14px;
+    display:none; align-items:center; gap:14px; max-width:92vw; box-shadow:0 4px 16px rgba(0,0,0,.25);
+  }
+  .toast.show{display:flex;}
+  .toast button{background:none; color:var(--orange); font-size:15px; padding:4px 0;}
+</style>
+</head>
+
+<body>
+  <header class="header">
+    <h1>STUNDENZETTEL</h1>
+    <p>Arbeitszeit &amp; Einsatzort — täglich erfassen</p>
+  </header>
+
+  <!-- Vue 1 : nouvelle entrée / modification -->
+  <main class="view active" id="view-new">
+    <div class="card">
+      <h2 id="form-title">Neuer Eintrag</h2>
+
+      <div class="field">
+        <label for="f-date">Datum</label>
+        <input type="date" id="f-date">
+      </div>
+
+      <div class="field">
+        <label for="f-loc">Baustelle / Einsatzort</label>
+        <input type="text" id="f-loc" list="locs" autocomplete="off" placeholder="z. B. Musterstraße 12, Balingen">
+        <datalist id="locs"></datalist>
+      </div>
+
+      <div class="row2 field">
+        <div>
+          <label for="f-start">Beginn</label>
+          <input type="time" id="f-start" value="07:00">
+        </div>
+        <div>
+          <label for="f-end">Ende</label>
+          <input type="time" id="f-end" value="16:00">
+        </div>
+      </div>
+
+      <div class="field" style="max-width:150px">
+        <label for="f-break">Pause (Minuten)</label>
+        <input type="number" id="f-break" inputmode="numeric" min="0" step="5" value="30">
+      </div>
+      <div class="duration">Dauer: <b id="f-duration">–</b></div>
+
+      <div class="field">
+        <label for="f-note">Notiz (optional)</label>
+        <textarea id="f-note" placeholder="z. B. Material bestellt, Kunde vor Ort ..."></textarea>
+      </div>
+
+      <button class="btn-primary" id="save-btn">Eintrag speichern</button>
+      <button class="btn-cancel" id="cancel-btn" hidden>Bearbeitung abbrechen</button>
+      <div class="msg" id="msg"></div>
+    </div>
+  </main>
+
+  <!-- Vue 2 : historique -->
+  <section class="view" id="view-history">
+    <div class="toolbar">
+      <span id="count"></span>
+      <button class="sort-btn" id="sort-btn">Neueste zuerst ▾</button>
+    </div>
+    <div id="log"></div>
+  </section>
+
+  <nav class="nav">
+    <button class="active" id="nav-new">Neuer Eintrag</button>
+    <button id="nav-history">Verlauf</button>
+  </nav>
+
+  <div class="toast" id="toast"><span id="toast-text"></span><button id="toast-undo" hidden>Rückgängig</button></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Stockage local (localStorage) ---------- */
+  const KEY = 'stundenzettel.v1';
+  const SORT_KEY = 'stundenzettel.sort';
+
+  const loadEntries = () => {
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+    catch { return []; }
+  };
+  const persist = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(entries)); return true; }
+    catch { showMsg('Speichern fehlgeschlagen (Speicher voll?)'); return false; }
+  };
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2));
+
+  let entries = loadEntries();
+  let editingId = null;
+  let newestFirst = localStorage.getItem(SORT_KEY) !== 'asc';
+  let lastDeleted = null;
+
+  /* ---------- Raccourcis DOM ---------- */
+  const $ = id => document.getElementById(id);
+  const f = { date:$('f-date'), loc:$('f-loc'), start:$('f-start'), end:$('f-end'),
+              brk:$('f-break'), note:$('f-note') };
+
+  /* ---------- Utilitaires date / heures ---------- */
+  // Date locale au format YYYY-MM-DD (toISOString donnerait l'UTC, faux autour de minuit)
+  const todayISO = () => {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  };
+
+  const hoursBetween = (start, end, breakMin) => {
+    if (!start || !end) return null;
+    const [sh, sm] = start.split(':').map(Number);
+    const [eh, em] = end.split(':').map(Number);
+    let mins = (eh*60 + em) - (sh*60 + sm);
+    if (mins < 0) mins += 24*60;               // passage de minuit
+    mins = Math.max(0, mins - (Number(breakMin) || 0));
+    return mins / 60;
+  };
+
+  const fmtH = h => (h == null || isNaN(h)) ? '–'
+    : h.toLocaleString('de-DE', {minimumFractionDigits:1, maximumFractionDigits:1}) + ' h';
+
+  // Numéro de semaine ISO (KW)
+  const isoWeek = iso => {
+    const d = new Date(iso + 'T00:00:00');
+    const thu = new Date(d);
+    thu.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
+    const wk1 = new Date(thu.getFullYear(), 0, 4);
+    const week = 1 + Math.round(((thu - wk1) / 86400000 - 3 + ((wk1.getDay() + 6) % 7)) / 7);
+    return { year: thu.getFullYear(), week };
+  };
+
+  const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+  const dayParts = iso => {
+    const d = new Date(iso + 'T00:00:00');
+    return { wd: WD[d.getDay()], dm: d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit'}) };
+  };
+
+  const esc = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+
+  /* ---------- Navigation par onglets ---------- */
+  const go = name => {
+    $('view-new').classList.toggle('active', name === 'new');
+    $('view-history').classList.toggle('active', name === 'history');
+    $('nav-new').classList.toggle('active', name === 'new');
+    $('nav-history').classList.toggle('active', name === 'history');
+    window.scrollTo(0, 0);
+  };
+  $('nav-new').addEventListener('click', () => go('new'));
+  $('nav-history').addEventListener('click', () => go('history'));
+
+  /* ---------- Messages ---------- */
+  let msgTimer, toastTimer;
+  function showMsg(text){
+    $('msg').textContent = text;
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => $('msg').textContent = '', 3000);
+  }
+  function toast(text, withUndo){
+    $('toast-text').textContent = text;
+    $('toast-undo').hidden = !withUndo;
+    $('toast').classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $('toast').classList.remove('show'), withUndo ? 6000 : 2200);
+  }
+
+  /* ---------- Formulaire ---------- */
+  const updateDuration = () => {
+    $('f-duration').textContent = fmtH(hoursBetween(f.start.value, f.end.value, f.brk.value));
+  };
+  [f.start, f.end, f.brk].forEach(el => el.addEventListener('input', updateDuration));
+
+  function resetForm(){
+    editingId = null;
+    f.date.value = todayISO();
+    f.loc.value = '';
+    f.start.value = '07:00';
+    f.end.value = '16:00';
+    f.brk.value = '30';
+    f.note.value = '';
+    $('form-title').textContent = 'Neuer Eintrag';
+    $('save-btn').textContent = 'Eintrag speichern';
+    $('cancel-btn').hidden = true;
+    updateDuration();
+  }
+
+  function saveEntry(){
+    const entry = {
+      id: editingId || uid(),
+      date: f.date.value,
+      loc: f.loc.value.trim(),
+      start: f.start.value,
+      end: f.end.value,
+      breakMin: Number(f.brk.value) || 0,
+      note: f.note.value.trim()
+    };
+    if (!entry.date || !entry.loc || !entry.start || !entry.end){
+      showMsg('Bitte Datum, Ort, Beginn und Ende ausfüllen.');
+      return;
+    }
+    const i = entries.findIndex(e => e.id === entry.id);
+    if (i >= 0) entries[i] = entry; else entries.push(entry);
+    if (!persist()) return;
+
+    resetForm();
+    render();
+    go('history');
+    toast('Eintrag gespeichert');
+  }
+
+  function editEntry(id){
+    const e = entries.find(x => x.id === id);
+    if (!e) return;
+    editingId = id;
+    f.date.value = e.date;
+    f.loc.value = e.loc;
+    f.start.value = e.start;
+    f.end.value = e.end;
+    f.brk.value = e.breakMin || 0;
+    f.note.value = e.note || '';
+    $('form-title').textContent = 'Eintrag bearbeiten';
+    $('save-btn').textContent = 'Änderungen speichern';
+    $('cancel-btn').hidden = false;
+    updateDuration();
+    go('new');                       // bascule directement sur le formulaire
+  }
+
+  function deleteEntry(id){
+    const e = entries.find(x => x.id === id);
+    if (!e) return;
+    lastDeleted = e;
+    entries = entries.filter(x => x.id !== id);
+    persist();
+    render();
+    toast('Eintrag gelöscht', true);
+  }
+
+  function undoDelete(){
+    if (!lastDeleted) return;
+    entries.push(lastDeleted);
+    lastDeleted = null;
+    persist();
+    render();
+    toast('Eintrag wiederhergestellt');
+  }
+
+  /* ---------- Rendu de l'historique ---------- */
+  function render(){
+    // Suggestions de lieux déjà utilisés (autocomplétion)
+    $('locs').innerHTML = [...new Set(entries.map(e => e.loc))].map(l => `<option value="${esc(l)}">`).join('');
+    $('count').textContent = entries.length ? entries.length + (entries.length > 1 ? ' Einträge' : ' Eintrag') : '';
+    $('sort-btn').textContent = newestFirst ? 'Neueste zuerst ▾' : 'Älteste zuerst ▴';
+
+    const log = $('log');
+    if (!entries.length){
+      log.innerHTML = '<div class="empty"><b>Noch keine Einträge</b>Erfasse deinen ersten Arbeitstag.</div>';
+      return;
+    }
+
+    // Tri par date puis heure de début, dans le sens choisi
+    const dir = newestFirst ? -1 : 1;
+    const sorted = [...entries].sort((a, b) =>
+      dir * (a.date.localeCompare(b.date) || a.start.localeCompare(b.start)));
+
+    // Regroupement par semaine (l'ordre d'insertion de la Map suit le tri)
+    const weeks = new Map();
+    for (const e of sorted){
+      const { year, week } = isoWeek(e.date);
+      const k = year + '-' + week;
+      if (!weeks.has(k)) weeks.set(k, { year, week, items: [] });
+      weeks.get(k).items.push(e);
+    }
+
+    let html = '';
+    for (const w of weeks.values()){
+      const total = w.items.reduce((s, e) => s + (hoursBetween(e.start, e.end, e.breakMin) || 0), 0);
+      html += `<div class="week"><div class="week-head">
+                 <span class="label">KW ${String(w.week).padStart(2,'0')} · ${w.year}</span>
+                 <span class="total">${fmtH(total)}</span></div>`;
+      for (const e of w.items){
+        const { wd, dm } = dayParts(e.date);
+        html += `<div class="entry">
+          <div class="day">${dm}<span>${wd}</span></div>
+          <div class="details">
+            <div class="loc">${esc(e.loc)}</div>
+            <div class="time">${e.start} – ${e.end} Uhr${e.breakMin ? ' · ' + e.breakMin + ' Min. Pause' : ''}</div>
+            ${e.note ? `<div class="note">${esc(e.note)}</div>` : ''}
+          </div>
+          <div class="hours">${fmtH(hoursBetween(e.start, e.end, e.breakMin))}</div>
+          <div class="actions">
+            <button class="icon-btn" data-edit="${e.id}" aria-label="Bearbeiten">✎</button>
+            <button class="icon-btn danger" data-del="${e.id}" aria-label="Löschen">✕</button>
+          </div></div>`;
+      }
+      html += '</div>';
+    }
+    log.innerHTML = html;
+  }
+
+  /* ---------- Événements ---------- */
+  // Délégation : un seul écouteur pour tous les boutons ✎ / ✕
+  $('log').addEventListener('click', ev => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if (b.dataset.edit) editEntry(b.dataset.edit);
+    if (b.dataset.del) deleteEntry(b.dataset.del);
+  });
+  $('save-btn').addEventListener('click', saveEntry);
+  $('cancel-btn').addEventListener('click', () => { resetForm(); });
+  $('toast-undo').addEventListener('click', () => { undoDelete(); });
+  $('sort-btn').addEventListener('click', () => {
+    newestFirst = !newestFirst;
+    localStorage.setItem(SORT_KEY, newestFirst ? 'desc' : 'asc');
+    render();
+  });
+
+  /* ---------- Démarrage ---------- */
+  resetForm();
+  render();
+
+  // Demande au navigateur de ne pas purger les données automatiquement
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+})();
+</script>
+</body>
+</html>

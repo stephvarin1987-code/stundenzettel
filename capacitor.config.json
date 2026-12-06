@@ -1,0 +1,7 @@
+{
+  "appId": "de.runpixels.stundenzettel",
+  "appName": "Stundenzettel",
+  "webDir": "www",
+  "backgroundColor": "#26282b",
+  "android": { "allowMixedContent": false }
+}
