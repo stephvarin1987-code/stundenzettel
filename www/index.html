@@ -1,193 +1,97 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#26282b">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Stundenzettel">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="fonts.css">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#15161b">
 <title>Stundenzettel</title>
-
-<style>
-  /* ---------- Design tokens ---------- */
-  :root{
-    --asphalt:#26282b;
-    --paper:#f4f1ea;
-    --orange:#e8600c;
-    --steel:#6b7580;
-    --steel-light:#c6cbd1;
-    --danger:#b23a3a;
-    --line:#e4dfd2;
-    --nav-h:64px;
-  }
-  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html,body{margin:0; background:var(--paper); color:var(--asphalt);
-    font-family:'Inter',system-ui,sans-serif;}
-  body{min-height:100dvh; padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);}
-
-  /* ---------- Header ---------- */
-  .header{
-    position:sticky; top:0; z-index:5;
-    background:var(--asphalt); color:var(--paper);
-    padding:calc(14px + env(safe-area-inset-top)) 20px 12px;
-    border-bottom:5px solid var(--orange);
-  }
-  .header h1{
-    margin:0; font-family:'Barlow Condensed',sans-serif; font-weight:700;
-    font-size:30px; letter-spacing:.5px; line-height:1;
-  }
-  .header p{margin:4px 0 0; font-size:13px; color:var(--steel-light);}
-
-  /* ---------- Layout ---------- */
-  .view{display:none; max-width:640px; margin:0 auto; padding:0 16px;}
-  .view.active{display:block;}
-  .card{
-    background:#fff; border:1px solid #ddd7c9; border-left:4px solid var(--asphalt);
-    margin-top:18px; padding:18px;
-  }
-  .card h2{
-    margin:0 0 14px; font-family:'Barlow Condensed',sans-serif; font-size:22px;
-    font-weight:700; text-transform:uppercase; letter-spacing:.5px;
-  }
-
-  /* ---------- Form ---------- */
-  label{display:block; font-size:12px; font-weight:600; color:var(--steel); margin-bottom:4px;}
-  .field{margin-bottom:14px;}
-  .row2{display:flex; gap:12px;}
-  .row2 > div{flex:1;}
-  input, textarea{
-    width:100%; font-family:inherit; font-size:16px; /* 16px = pas de zoom auto sur iOS */
-    padding:12px 10px; border:1px solid #ccc5b3; border-radius:0;
-    background:var(--paper); color:var(--asphalt); -webkit-appearance:none; appearance:none;
-  }
-  input:focus, textarea:focus{outline:2px solid var(--orange); outline-offset:0;}
-  textarea{min-height:56px; resize:vertical;}
-  .duration{
-    font-family:'Barlow Condensed',sans-serif; font-size:15px; color:var(--steel);
-    margin:-4px 0 14px;
-  }
-  .duration b{font-size:18px; color:var(--asphalt);}
-  button{
-    font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:17px;
-    letter-spacing:.5px; text-transform:uppercase; cursor:pointer; border:none;
-  }
-  .btn-primary{width:100%; background:var(--orange); color:#fff; padding:16px;}
-  .btn-primary:active{background:#c94f08;}
-  .btn-cancel{
-    width:100%; margin-top:8px; padding:13px; background:transparent;
-    color:var(--steel); border:1px solid var(--steel-light);
-  }
-  .msg{font-size:13px; color:var(--danger); text-align:center; margin-top:10px; min-height:1em;}
-
-  /* ---------- History ---------- */
-  .toolbar{
-    display:flex; justify-content:space-between; align-items:center;
-    margin-top:16px; font-size:12px; font-weight:600; color:var(--steel);
-    text-transform:uppercase; letter-spacing:.5px;
-  }
-  .sort-btn{
-    background:#fff; border:1px solid var(--steel-light); color:var(--asphalt);
-    font-family:'Inter',sans-serif; font-size:13px; font-weight:600;
-    text-transform:none; letter-spacing:0; padding:9px 12px;
-  }
-  .week{margin-top:22px;}
-  .week-head{
-    display:flex; justify-content:space-between; align-items:baseline;
-    border-bottom:2px solid var(--asphalt); padding-bottom:6px;
-  }
-  .week-head .label{
-    font-family:'Barlow Condensed',sans-serif; font-size:14px; font-weight:700;
-    text-transform:uppercase; color:var(--steel); letter-spacing:.5px;
-  }
-  .week-head .total{font-family:'Barlow Condensed',sans-serif; font-size:21px; font-weight:700;}
-  .entry{display:flex; align-items:center; gap:10px; padding:14px 0; border-bottom:1px solid var(--line);}
-  .entry .day{
-    width:48px; text-align:center; line-height:1.1;
-    font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:21px;
-  }
-  .entry .day span{display:block; font-size:11px; font-weight:600; color:var(--steel); text-transform:uppercase;}
-  .entry .details{flex:1; min-width:0;}
-  .entry .loc{font-weight:600; font-size:15px; overflow-wrap:anywhere;}
-  .entry .time{font-size:13px; color:var(--steel); margin-top:2px;}
-  .entry .note{font-size:13px; color:var(--steel); font-style:italic; margin-top:2px; overflow-wrap:anywhere;}
-  .entry .hours{
-    font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:19px;
-    color:var(--orange); min-width:52px; text-align:right;
-  }
-  .entry .actions{display:flex; gap:6px;}
-  .icon-btn{
-    width:40px; height:40px; padding:0; font-size:16px; background:none;
-    border:1px solid var(--steel-light); color:var(--steel);
-    display:flex; align-items:center; justify-content:center;
-  }
-  .icon-btn.danger{color:var(--danger);}
-  .empty{text-align:center; color:var(--steel); padding:48px 20px; font-size:14px;}
-  .empty b{display:block; font-family:'Barlow Condensed',sans-serif; font-size:20px; color:var(--asphalt); margin-bottom:4px;}
-
-  /* ---------- Bottom navigation ---------- */
-  .nav{
-    position:fixed; left:0; right:0; bottom:0; z-index:6; display:flex;
-    background:var(--asphalt); border-top:3px solid var(--orange);
-    padding-bottom:env(safe-area-inset-bottom);
-  }
-  .nav button{
-    flex:1; height:var(--nav-h); background:none; color:var(--steel-light);
-    font-size:14px; border-top:3px solid transparent; margin-top:-3px;
-  }
-  .nav button.active{color:#fff; border-top-color:var(--orange);}
-
-  /* ---------- Toast (confirmation + annuler) ---------- */
-  .toast{
-    position:fixed; left:50%; transform:translateX(-50%); z-index:7;
-    bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px);
-    background:var(--asphalt); color:#fff; padding:12px 16px; font-size:14px;
-    display:none; align-items:center; gap:14px; max-width:92vw; box-shadow:0 4px 16px rgba(0,0,0,.25);
-  }
-  .toast.show{display:flex;}
-  .toast button{background:none; color:var(--orange); font-size:15px; padding:4px 0;}
-
-  /* ---------- Einstellungen ---------- */
-  .hint{font-size:13px; color:var(--steel); margin:0 0 14px; line-height:1.45;}
-  .switch-row{display:flex; justify-content:space-between; align-items:center; padding:2px 0 16px;}
-  .switch-row span{font-weight:600; font-size:15px;}
-  input[type=checkbox].tgl{
-    width:52px; height:30px; padding:0; border:none; border-radius:15px; flex:none;
-    background:var(--steel-light); position:relative; cursor:pointer; transition:background .15s;
-  }
-  input[type=checkbox].tgl::after{
-    content:''; position:absolute; top:3px; left:3px; width:24px; height:24px;
-    border-radius:50%; background:#fff; transition:left .15s;
-  }
-  input[type=checkbox].tgl:checked{background:var(--orange);}
-  input[type=checkbox].tgl:checked::after{left:25px;}
-  .days{display:flex; gap:6px; margin-bottom:16px;}
-  .day-chip{
-    flex:1; padding:12px 0; font-size:15px; background:#fff; color:var(--steel);
-    border:1px solid var(--steel-light);
-  }
-  .day-chip.on{background:var(--asphalt); border-color:var(--asphalt); color:#fff;}
-  .btn-secondary{width:100%; padding:15px; background:var(--asphalt); color:#fff;}
-  .btn-outline{
-    width:100%; padding:14px; margin-top:8px; background:transparent;
-    color:var(--asphalt); border:1px solid var(--asphalt);
-  }
-  .msg.ok{color:#3f7d4f;}
-</style>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
 </head>
-
 <body>
-  <header class="header">
-    <h1>STUNDENZETTEL</h1>
-    <p>Arbeitszeit &amp; Einsatzort — täglich erfassen</p>
-  </header>
 
-  <!-- Vue 1 : nouvelle entrée / modification -->
-  <main class="view active" id="view-new">
-    <div class="card">
+<!-- Icônes (sprite) : utilisées via <svg class="ic"><use href="#i-nom"/></svg> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="18" r="2.2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/></symbol>
+  </defs>
+</svg>
+
+<datalist id="locs"></datalist>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark"><svg class="ic"><use href="#i-clock"/></svg></span>
+    <h1>STUNDENZETTEL</h1>
+  </div>
+  <button class="month-pill" id="top-sum" aria-label="Auswertung öffnen"></button>
+</header>
+
+<main>
+
+  <!-- ============ START ============ -->
+  <section class="view active" id="view-home">
+    <div class="card neo" id="stamp"></div>
+
+    <div class="week-head">
+      <button class="ib" id="wk-prev" aria-label="Vorherige Woche"><svg class="ic"><use href="#i-left"/></svg></button>
+      <div class="week-title"><b id="wk-title"></b><span id="wk-kw"></span></div>
+      <button class="chip-btn" id="wk-today">Heute</button>
+      <button class="ib" id="wk-next" aria-label="Nächste Woche"><svg class="ic"><use href="#i-right"/></svg></button>
+    </div>
+    <div class="week-strip" id="week-strip"></div>
+
+    <div class="day-title"><h2 id="day-title"></h2><span id="day-sum"></span></div>
+    <div id="day-list"></div>
+    <button class="btn-ghost" id="add-day">Eintrag für diesen Tag hinzufügen</button>
+
+    <div class="card neo" id="month-card"></div>
+  </section>
+
+  <!-- ============ VERLAUF ============ -->
+  <section class="view" id="view-history">
+    <div class="card neo">
+      <div class="stepper">
+        <button class="ib" id="h-prev" aria-label="Vorheriger Monat"><svg class="ic"><use href="#i-left"/></svg></button>
+        <b id="h-month"></b>
+        <button class="ib" id="h-next" aria-label="Nächster Monat"><svg class="ic"><use href="#i-right"/></svg></button>
+      </div>
+      <div class="filter-row">
+        <button class="chip-btn" id="h-all" aria-pressed="false">Alle Monate</button>
+        <button class="chip-btn" id="sort-btn">Neueste zuerst</button>
+      </div>
+      <label for="h-loc">Einsatzort</label>
+      <select id="h-loc"></select>
+      <div class="summary" id="h-summary"></div>
+    </div>
+    <div id="log"></div>
+  </section>
+
+  <!-- ============ EINTRAG (neu / bearbeiten) ============ -->
+  <section class="view" id="view-new">
+    <div class="card neo">
       <h2 id="form-title">Neuer Eintrag</h2>
+
+      <label id="f-type-label">Art des Tages</label>
+      <div class="chips" id="f-types" role="group" aria-labelledby="f-type-label"></div>
 
       <div class="field">
         <label for="f-date">Datum</label>
@@ -195,486 +99,146 @@
       </div>
 
       <div class="field">
-        <label for="f-loc">Baustelle / Einsatzort</label>
+        <label for="f-loc" id="f-loc-label">Baustelle / Einsatzort</label>
         <input type="text" id="f-loc" list="locs" autocomplete="off" placeholder="z. B. Musterstraße 12, Balingen">
-        <datalist id="locs"></datalist>
       </div>
 
-      <div class="row2 field">
-        <div>
-          <label for="f-start">Beginn</label>
-          <input type="time" id="f-start" value="07:00">
+      <div id="f-times">
+        <div class="row2 field">
+          <div>
+            <label for="f-start">Beginn</label>
+            <input type="time" id="f-start">
+          </div>
+          <div>
+            <label for="f-end">Ende</label>
+            <input type="time" id="f-end">
+          </div>
         </div>
-        <div>
-          <label for="f-end">Ende</label>
-          <input type="time" id="f-end" value="16:00">
+        <div class="field narrow">
+          <label for="f-break">Pause (Minuten)</label>
+          <input type="number" id="f-break" inputmode="numeric" min="0" step="5">
         </div>
+        <div class="duration">Dauer: <b id="f-duration">–</b></div>
       </div>
-
-      <div class="field" style="max-width:150px">
-        <label for="f-break">Pause (Minuten)</label>
-        <input type="number" id="f-break" inputmode="numeric" min="0" step="5" value="30">
-      </div>
-      <div class="duration">Dauer: <b id="f-duration">–</b></div>
 
       <div class="field">
         <label for="f-note">Notiz (optional)</label>
         <textarea id="f-note" placeholder="z. B. Material bestellt, Kunde vor Ort ..."></textarea>
       </div>
 
-      <button class="btn-primary" id="save-btn">Eintrag speichern</button>
-      <button class="btn-cancel" id="cancel-btn" hidden>Bearbeitung abbrechen</button>
-      <div class="msg" id="msg"></div>
-    </div>
-  </main>
+      <div class="field">
+        <label id="f-photo-label">Fotos (max. 3)</label>
+        <div class="photo-row" id="f-photos" aria-labelledby="f-photo-label"></div>
+      </div>
 
-  <!-- Vue 2 : historique -->
-  <section class="view" id="view-history">
-    <div class="toolbar">
-      <span id="count"></span>
-      <button class="sort-btn" id="sort-btn">Neueste zuerst ▾</button>
+      <button class="btn-primary" id="save-btn">Eintrag speichern</button>
+      <button class="btn-ghost" id="cancel-btn">Abbrechen</button>
+      <div class="msg" id="msg" role="status"></div>
     </div>
-    <div id="log"></div>
+    <input type="file" id="photo-file" accept="image/*" hidden>
   </section>
 
-  <!-- Vue 3 : réglages (rappel + sauvegarde) -->
+  <!-- ============ AUSWERTUNG ============ -->
+  <section class="view" id="view-stats">
+    <div class="card neo">
+      <div class="stepper">
+        <button class="ib" id="s-prev" aria-label="Vorheriger Monat"><svg class="ic"><use href="#i-left"/></svg></button>
+        <b id="s-month"></b>
+        <button class="ib" id="s-next" aria-label="Nächster Monat"><svg class="ic"><use href="#i-right"/></svg></button>
+      </div>
+    </div>
+    <div class="card neo" id="s-summary"></div>
+    <div class="card neo">
+      <h2>Nach Einsatzort</h2>
+      <div id="s-locs"></div>
+    </div>
+    <div class="card neo" id="s-abs-card">
+      <h2>Abwesenheiten</h2>
+      <div class="abs-list" id="s-abs"></div>
+    </div>
+    <div class="card neo">
+      <h2>Export und Teilen</h2>
+      <p class="hint">Erstellt den ausgewählten Monat als Datei. Danach öffnet sich das Android-Menü: dort kannst du sie per WhatsApp, E-Mail oder Google Drive senden oder speichern.</p>
+      <button class="btn-primary" id="x-pdf"><svg class="ic"><use href="#i-file"/></svg>PDF erstellen und teilen</button>
+      <button class="btn-ghost" id="x-csv"><svg class="ic"><use href="#i-table"/></svg>CSV für Excel teilen</button>
+      <div class="msg" id="x-msg" role="status"></div>
+    </div>
+  </section>
+
+  <!-- ============ EINSTELLUNGEN ============ -->
   <section class="view" id="view-settings">
-    <div class="card">
+    <div class="card neo">
+      <h2>Design</h2>
+      <div class="seg" id="theme-seg" role="group" aria-label="Design">
+        <button data-theme-set="dark">Dunkel</button>
+        <button data-theme-set="light">Hell</button>
+        <button data-theme-set="auto">Automatisch</button>
+      </div>
+    </div>
+
+    <div class="card neo">
+      <h2>Ziele und Standardwerte</h2>
+      <div class="row2 field">
+        <div><label for="set-goal">Monatsziel (Std.)</label><input type="number" id="set-goal" inputmode="decimal" min="0" step="1"></div>
+        <div><label for="set-daygoal">Tagessoll (Std.)</label><input type="number" id="set-daygoal" inputmode="decimal" min="1" step="0.5"></div>
+      </div>
+      <div class="row2 field">
+        <div><label for="set-start">Standard-Beginn</label><input type="time" id="set-start"></div>
+        <div><label for="set-end">Standard-Ende</label><input type="time" id="set-end"></div>
+      </div>
+      <div class="field narrow">
+        <label for="set-break">Standard-Pause (Min.)</label>
+        <input type="number" id="set-break" inputmode="numeric" min="0" step="5">
+      </div>
+    </div>
+
+    <div class="card neo">
       <h2>Erinnerung</h2>
       <p class="hint" id="rem-hint" hidden>Erinnerungen funktionieren nur in der installierten Android-App.</p>
       <div class="switch-row">
         <span>Tägliche Erinnerung</span>
         <input type="checkbox" class="tgl" id="rem-on" aria-label="Tägliche Erinnerung">
       </div>
-      <div class="field" style="max-width:150px">
+      <div class="field narrow">
         <label for="rem-time">Uhrzeit</label>
         <input type="time" id="rem-time" value="16:00">
       </div>
-      <label>Wochentage</label>
-      <div class="days" id="rem-days"></div>
-      <button class="btn-outline" id="rem-test" style="margin-top:0">Test-Erinnerung (in 5 Sekunden)</button>
-      <div class="msg" id="rem-msg"></div>
+      <label id="rem-days-label">Wochentage</label>
+      <div class="days" id="rem-days" role="group" aria-labelledby="rem-days-label"></div>
+      <button class="btn-ghost" id="rem-test" style="margin-top:0">Test-Erinnerung (in 5 Sekunden)</button>
+      <div class="msg" id="rem-msg" role="status"></div>
     </div>
 
-    <div class="card">
+    <div class="card neo">
       <h2>Datensicherung</h2>
-      <p class="hint">Speichere alle Einträge als Datei (z. B. in Google Drive oder per WhatsApp an dich selbst) und stelle sie bei einem neuen Handy wieder her.</p>
-      <button class="btn-secondary" id="bk-export">Sicherung erstellen</button>
-      <button class="btn-outline" id="bk-import">Sicherung wiederherstellen</button>
+      <p class="hint">Speichere alle Einträge samt Fotos als Datei (z. B. in Google Drive oder per WhatsApp an dich selbst) und stelle sie bei einem neuen Handy wieder her.</p>
+      <button class="btn-primary" id="bk-export">Sicherung erstellen</button>
+      <button class="btn-ghost" id="bk-import">Sicherung wiederherstellen</button>
       <input type="file" id="bk-file" hidden>
-      <div class="msg" id="bk-msg"></div>
+      <div class="msg" id="bk-msg" role="status"></div>
     </div>
   </section>
+</main>
 
-  <nav class="nav">
-    <button class="active" id="nav-new">Neuer Eintrag</button>
-    <button id="nav-history">Verlauf</button>
-    <button id="nav-settings">Einstellungen</button>
-  </nav>
+<nav class="dock" aria-label="Hauptnavigation">
+  <div class="dock-bar">
+    <button class="dock-btn active" id="nav-home"><svg class="ic"><use href="#i-home"/></svg><span>Start</span></button>
+    <button class="dock-btn" id="nav-history"><svg class="ic"><use href="#i-list"/></svg><span>Verlauf</span></button>
+    <span aria-hidden="true"></span>
+    <button class="dock-btn" id="nav-stats"><svg class="ic"><use href="#i-chart"/></svg><span>Auswertung</span></button>
+    <button class="dock-btn" id="nav-settings"><svg class="ic"><use href="#i-sliders"/></svg><span>Einstellungen</span></button>
+  </div>
+  <button class="fab" id="nav-new" aria-label="Neuer Eintrag"><svg class="ic"><use href="#i-plus"/></svg></button>
+</nav>
 
-  <div class="toast" id="toast"><span id="toast-text"></span><button id="toast-undo" hidden>Rückgängig</button></div>
+<div class="toast" id="toast" role="status"><span id="toast-text"></span><button id="toast-undo" hidden>Rückgängig</button></div>
 
-<script>
-(() => {
-  'use strict';
+<div class="lightbox" id="lightbox" hidden>
+  <img id="lb-img" alt="Foto vom Einsatzort">
+  <button class="ib" id="lb-close" aria-label="Schließen"><svg class="ic"><use href="#i-close"/></svg></button>
+</div>
 
-  /* ---------- Stockage local (localStorage) ---------- */
-  const KEY = 'stundenzettel.v1';
-  const SORT_KEY = 'stundenzettel.sort';
-
-  const loadEntries = () => {
-    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
-    catch { return []; }
-  };
-  const persist = () => {
-    try { localStorage.setItem(KEY, JSON.stringify(entries)); return true; }
-    catch { showMsg('Speichern fehlgeschlagen (Speicher voll?)'); return false; }
-  };
-  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2));
-
-  let entries = loadEntries();
-  let editingId = null;
-  let newestFirst = localStorage.getItem(SORT_KEY) !== 'asc';
-  let lastDeleted = null;
-
-  /* ---------- Raccourcis DOM ---------- */
-  const $ = id => document.getElementById(id);
-  const f = { date:$('f-date'), loc:$('f-loc'), start:$('f-start'), end:$('f-end'),
-              brk:$('f-break'), note:$('f-note') };
-
-  /* ---------- Utilitaires date / heures ---------- */
-  // Date locale au format YYYY-MM-DD (toISOString donnerait l'UTC, faux autour de minuit)
-  const todayISO = () => {
-    const d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-  };
-
-  const hoursBetween = (start, end, breakMin) => {
-    if (!start || !end) return null;
-    const [sh, sm] = start.split(':').map(Number);
-    const [eh, em] = end.split(':').map(Number);
-    let mins = (eh*60 + em) - (sh*60 + sm);
-    if (mins < 0) mins += 24*60;               // passage de minuit
-    mins = Math.max(0, mins - (Number(breakMin) || 0));
-    return mins / 60;
-  };
-
-  const fmtH = h => (h == null || isNaN(h)) ? '–'
-    : h.toLocaleString('de-DE', {minimumFractionDigits:1, maximumFractionDigits:1}) + ' h';
-
-  // Numéro de semaine ISO (KW)
-  const isoWeek = iso => {
-    const d = new Date(iso + 'T00:00:00');
-    const thu = new Date(d);
-    thu.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
-    const wk1 = new Date(thu.getFullYear(), 0, 4);
-    const week = 1 + Math.round(((thu - wk1) / 86400000 - 3 + ((wk1.getDay() + 6) % 7)) / 7);
-    return { year: thu.getFullYear(), week };
-  };
-
-  const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
-  const dayParts = iso => {
-    const d = new Date(iso + 'T00:00:00');
-    return { wd: WD[d.getDay()], dm: d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit'}) };
-  };
-
-  const esc = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
-
-  /* ---------- Navigation par onglets ---------- */
-  const TABS = ['new', 'history', 'settings'];
-  const go = name => {
-    TABS.forEach(t => {
-      $('view-' + t).classList.toggle('active', t === name);
-      $('nav-' + t).classList.toggle('active', t === name);
-    });
-    window.scrollTo(0, 0);
-  };
-  TABS.forEach(t => $('nav-' + t).addEventListener('click', () => go(t)));
-
-  /* ---------- Messages ---------- */
-  let msgTimer, toastTimer;
-  function showMsg(text){
-    $('msg').textContent = text;
-    clearTimeout(msgTimer);
-    msgTimer = setTimeout(() => $('msg').textContent = '', 3000);
-  }
-  function toast(text, withUndo){
-    $('toast-text').textContent = text;
-    $('toast-undo').hidden = !withUndo;
-    $('toast').classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => $('toast').classList.remove('show'), withUndo ? 6000 : 2200);
-  }
-
-  /* ---------- Formulaire ---------- */
-  const updateDuration = () => {
-    $('f-duration').textContent = fmtH(hoursBetween(f.start.value, f.end.value, f.brk.value));
-  };
-  [f.start, f.end, f.brk].forEach(el => el.addEventListener('input', updateDuration));
-
-  function resetForm(){
-    editingId = null;
-    f.date.value = todayISO();
-    f.loc.value = '';
-    f.start.value = '07:00';
-    f.end.value = '16:00';
-    f.brk.value = '30';
-    f.note.value = '';
-    $('form-title').textContent = 'Neuer Eintrag';
-    $('save-btn').textContent = 'Eintrag speichern';
-    $('cancel-btn').hidden = true;
-    updateDuration();
-  }
-
-  function saveEntry(){
-    const entry = {
-      id: editingId || uid(),
-      date: f.date.value,
-      loc: f.loc.value.trim(),
-      start: f.start.value,
-      end: f.end.value,
-      breakMin: Number(f.brk.value) || 0,
-      note: f.note.value.trim()
-    };
-    if (!entry.date || !entry.loc || !entry.start || !entry.end){
-      showMsg('Bitte Datum, Ort, Beginn und Ende ausfüllen.');
-      return;
-    }
-    const i = entries.findIndex(e => e.id === entry.id);
-    if (i >= 0) entries[i] = entry; else entries.push(entry);
-    if (!persist()) return;
-
-    resetForm();
-    render();
-    go('history');
-    toast('Eintrag gespeichert');
-  }
-
-  function editEntry(id){
-    const e = entries.find(x => x.id === id);
-    if (!e) return;
-    editingId = id;
-    f.date.value = e.date;
-    f.loc.value = e.loc;
-    f.start.value = e.start;
-    f.end.value = e.end;
-    f.brk.value = e.breakMin || 0;
-    f.note.value = e.note || '';
-    $('form-title').textContent = 'Eintrag bearbeiten';
-    $('save-btn').textContent = 'Änderungen speichern';
-    $('cancel-btn').hidden = false;
-    updateDuration();
-    go('new');                       // bascule directement sur le formulaire
-  }
-
-  function deleteEntry(id){
-    const e = entries.find(x => x.id === id);
-    if (!e) return;
-    lastDeleted = e;
-    entries = entries.filter(x => x.id !== id);
-    persist();
-    render();
-    toast('Eintrag gelöscht', true);
-  }
-
-  function undoDelete(){
-    if (!lastDeleted) return;
-    entries.push(lastDeleted);
-    lastDeleted = null;
-    persist();
-    render();
-    toast('Eintrag wiederhergestellt');
-  }
-
-  /* ---------- Rendu de l'historique ---------- */
-  function render(){
-    // Suggestions de lieux déjà utilisés (autocomplétion)
-    $('locs').innerHTML = [...new Set(entries.map(e => e.loc))].map(l => `<option value="${esc(l)}">`).join('');
-    $('count').textContent = entries.length ? entries.length + (entries.length > 1 ? ' Einträge' : ' Eintrag') : '';
-    $('sort-btn').textContent = newestFirst ? 'Neueste zuerst ▾' : 'Älteste zuerst ▴';
-
-    const log = $('log');
-    if (!entries.length){
-      log.innerHTML = '<div class="empty"><b>Noch keine Einträge</b>Erfasse deinen ersten Arbeitstag.</div>';
-      return;
-    }
-
-    // Tri par date puis heure de début, dans le sens choisi
-    const dir = newestFirst ? -1 : 1;
-    const sorted = [...entries].sort((a, b) =>
-      dir * (a.date.localeCompare(b.date) || a.start.localeCompare(b.start)));
-
-    // Regroupement par semaine (l'ordre d'insertion de la Map suit le tri)
-    const weeks = new Map();
-    for (const e of sorted){
-      const { year, week } = isoWeek(e.date);
-      const k = year + '-' + week;
-      if (!weeks.has(k)) weeks.set(k, { year, week, items: [] });
-      weeks.get(k).items.push(e);
-    }
-
-    let html = '';
-    for (const w of weeks.values()){
-      const total = w.items.reduce((s, e) => s + (hoursBetween(e.start, e.end, e.breakMin) || 0), 0);
-      html += `<div class="week"><div class="week-head">
-                 <span class="label">KW ${String(w.week).padStart(2,'0')} · ${w.year}</span>
-                 <span class="total">${fmtH(total)}</span></div>`;
-      for (const e of w.items){
-        const { wd, dm } = dayParts(e.date);
-        html += `<div class="entry">
-          <div class="day">${dm}<span>${wd}</span></div>
-          <div class="details">
-            <div class="loc">${esc(e.loc)}</div>
-            <div class="time">${e.start} – ${e.end} Uhr${e.breakMin ? ' · ' + e.breakMin + ' Min. Pause' : ''}</div>
-            ${e.note ? `<div class="note">${esc(e.note)}</div>` : ''}
-          </div>
-          <div class="hours">${fmtH(hoursBetween(e.start, e.end, e.breakMin))}</div>
-          <div class="actions">
-            <button class="icon-btn" data-edit="${e.id}" aria-label="Bearbeiten">✎</button>
-            <button class="icon-btn danger" data-del="${e.id}" aria-label="Löschen">✕</button>
-          </div></div>`;
-      }
-      html += '</div>';
-    }
-    log.innerHTML = html;
-  }
-
-  /* ---------- Événements ---------- */
-  // Délégation : un seul écouteur pour tous les boutons ✎ / ✕
-  $('log').addEventListener('click', ev => {
-    const b = ev.target.closest('button');
-    if (!b) return;
-    if (b.dataset.edit) editEntry(b.dataset.edit);
-    if (b.dataset.del) deleteEntry(b.dataset.del);
-  });
-  $('save-btn').addEventListener('click', saveEntry);
-  $('cancel-btn').addEventListener('click', () => { resetForm(); });
-  $('toast-undo').addEventListener('click', () => { undoDelete(); });
-  $('sort-btn').addEventListener('click', () => {
-    newestFirst = !newestFirst;
-    localStorage.setItem(SORT_KEY, newestFirst ? 'desc' : 'asc');
-    render();
-  });
-
-  /* ---------- App native (Capacitor) ---------- */
-  const cap = window.Capacitor;
-  const isNative = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
-  const plugin = name => (cap && cap.Plugins && cap.Plugins[name]) || null;
-
-  const flash = (id, text, ok) => {
-    const el = $(id);
-    el.textContent = text;
-    el.classList.toggle('ok', !!ok);
-    clearTimeout(el._t);
-    el._t = setTimeout(() => { el.textContent = ''; }, 6000);
-  };
-
-  /* ---------- Rappel quotidien (notifications locales) ---------- */
-  const REM_KEY = 'stundenzettel.reminder';
-  const REM_DEFAULT = { on: false, time: '16:00', days: [1, 2, 3, 4, 5] };   // 1 = lundi … 7 = dimanche
-  const DAYS = [['Mo',1], ['Di',2], ['Mi',3], ['Do',4], ['Fr',5], ['Sa',6], ['So',7]];
-  const NOTIF_BASE = 100;                                  // ids 101…107 = un par jour de semaine
-  const capWeekday = iso => (iso % 7) + 1;                 // Capacitor : 1 = dimanche … 7 = samedi
-
-  const loadRem = () => {
-    try { return Object.assign({}, REM_DEFAULT, JSON.parse(localStorage.getItem(REM_KEY))); }
-    catch { return { ...REM_DEFAULT }; }
-  };
-  let rem = loadRem();
-  const saveRem = () => { try { localStorage.setItem(REM_KEY, JSON.stringify(rem)); } catch {} };
-
-  function renderRem(){
-    $('rem-on').checked = rem.on;
-    $('rem-time').value = rem.time;
-    $('rem-hint').hidden = isNative;
-    $('rem-days').innerHTML = DAYS.map(([n, d]) =>
-      `<button type="button" class="day-chip${rem.days.includes(d) ? ' on' : ''}" data-d="${d}">${n}</button>`).join('');
-  }
-
-  async function ensurePermission(LN){
-    const cur = await LN.checkPermissions();
-    if (cur.display === 'granted') return true;
-    const res = await LN.requestPermissions();
-    return res.display === 'granted';
-  }
-
-  async function applyReminder(feedback){
-    const LN = plugin('LocalNotifications');
-    if (!isNative || !LN){
-      if (feedback) flash('rem-msg', 'Nur in der installierten App verfügbar.', false);
-      return;
-    }
-    try {
-      // Toujours repartir de zéro : évite les doublons et les anciens horaires
-      await LN.cancel({ notifications: [1,2,3,4,5,6,7].map(d => ({ id: NOTIF_BASE + d })) });
-      if (!rem.on || !rem.days.length){
-        if (feedback) flash('rem-msg', rem.on ? 'Bitte mindestens einen Wochentag wählen.' : 'Erinnerung ausgeschaltet.', !rem.on);
-        return;
-      }
-      if (!(await ensurePermission(LN))){
-        rem.on = false; saveRem(); renderRem();
-        flash('rem-msg', 'Benachrichtigungen sind blockiert. Bitte in den Android-Einstellungen der App erlauben.', false);
-        return;
-      }
-      const [hour, minute] = rem.time.split(':').map(Number);
-      await LN.schedule({ notifications: rem.days.map(d => ({
-        id: NOTIF_BASE + d,
-        title: 'Stundenzettel',
-        body: 'Arbeitszeit und Einsatzort eintragen',
-        schedule: { on: { weekday: capWeekday(d), hour, minute }, allowWhileIdle: true }
-      })) });
-      if (feedback){
-        const names = DAYS.filter(([, d]) => rem.days.includes(d)).map(([n]) => n).join(', ');
-        flash('rem-msg', `Erinnerung aktiv: ${names} um ${rem.time} Uhr.`, true);
-      }
-    } catch (e){
-      flash('rem-msg', 'Erinnerung fehlgeschlagen: ' + (e && e.message ? e.message : e), false);
-    }
-  }
-
-  $('rem-on').addEventListener('change', e => { rem.on = e.target.checked; saveRem(); applyReminder(true); });
-  $('rem-time').addEventListener('change', e => { if (e.target.value){ rem.time = e.target.value; saveRem(); applyReminder(true); } });
-  $('rem-days').addEventListener('click', e => {
-    const b = e.target.closest('.day-chip');
-    if (!b) return;
-    const d = Number(b.dataset.d);
-    rem.days = rem.days.includes(d) ? rem.days.filter(x => x !== d) : [...rem.days, d].sort();
-    saveRem(); renderRem(); applyReminder(true);
-  });
-  $('rem-test').addEventListener('click', async () => {
-    const LN = plugin('LocalNotifications');
-    if (!isNative || !LN) return flash('rem-msg', 'Nur in der installierten App verfügbar.', false);
-    try {
-      if (!(await ensurePermission(LN))) return flash('rem-msg', 'Benachrichtigungen sind blockiert.', false);
-      await LN.schedule({ notifications: [{ id: 199, title: 'Stundenzettel', body: 'Test: So sieht die Erinnerung aus.',
-        schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] });
-      flash('rem-msg', 'Test gesendet – die Benachrichtigung erscheint in 5 Sekunden.', true);
-    } catch (e){ flash('rem-msg', 'Test fehlgeschlagen: ' + (e && e.message ? e.message : e), false); }
-  });
-
-  /* ---------- Sauvegarde / restauration (fichier JSON) ---------- */
-  async function exportBackup(){
-    const name = 'stundenzettel-sicherung-' + todayISO() + '.json';
-    const payload = JSON.stringify({ app: 'stundenzettel', version: 1, exported: new Date().toISOString(), entries }, null, 2);
-    try {
-      const FS = plugin('Filesystem'), SH = plugin('Share');
-      if (isNative && FS && SH){
-        await FS.writeFile({ path: name, data: payload, directory: 'CACHE', encoding: 'utf8' });
-        const { uri } = await FS.getUri({ path: name, directory: 'CACHE' });
-        await SH.share({ title: 'Stundenzettel Sicherung', files: [uri], dialogTitle: 'Sicherung speichern' });
-      } else {                                              // navigateur : téléchargement classique
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
-        a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      }
-      flash('bk-msg', `Sicherung erstellt (${entries.length} Einträge).`, true);
-    } catch (e){
-      if (/cancel/i.test(String(e && e.message))) return;   // partage annulé par l'utilisateur
-      flash('bk-msg', 'Sicherung fehlgeschlagen: ' + (e && e.message ? e.message : e), false);
-    }
-  }
-
-  async function importBackup(file){
-    try {
-      const data = JSON.parse(await file.text());
-      const list = Array.isArray(data) ? data : data.entries;
-      if (!Array.isArray(list)) throw new Error('format');
-      const valid = list
-        .filter(e => e && e.id && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && typeof e.loc === 'string' && e.start && e.end)
-        .map(e => ({ id: String(e.id), date: e.date, loc: e.loc, start: e.start, end: e.end,
-                     breakMin: Number(e.breakMin) || 0, note: typeof e.note === 'string' ? e.note : '' }));
-      if (!valid.length) throw new Error('empty');
-      // Fusion par id : rien n'est supprimé, les entrées identiques sont écrasées
-      const byId = new Map(entries.map(e => [e.id, e]));
-      let added = 0;
-      valid.forEach(e => { if (!byId.has(e.id)) added++; byId.set(e.id, e); });
-      entries = [...byId.values()];
-      if (!persist()) return;
-      render();
-      flash('bk-msg', `${valid.length} Einträge gelesen, ${added} neu hinzugefügt.`, true);
-    } catch {
-      flash('bk-msg', 'Datei konnte nicht gelesen werden. Bitte eine Sicherungsdatei wählen.', false);
-    }
-  }
-
-  $('bk-export').addEventListener('click', exportBackup);
-  $('bk-import').addEventListener('click', () => $('bk-file').click());
-  $('bk-file').addEventListener('change', e => {
-    const file = e.target.files[0];
-    e.target.value = '';                                    // permet de rechoisir le même fichier
-    if (file) importBackup(file);
-  });
-
-  /* ---------- Démarrage ---------- */
-  resetForm();
-  render();
-  renderRem();
-  if (rem.on) applyReminder(false);                         // resynchronise les notifications au lancement
-
-  // Demande au navigateur de ne pas purger les données automatiquement
-  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-
-})();
-</script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
