@@ -1,8 +1,16 @@
 name: Build APK
+run-name: Stundenzettel v1.${{ github.run_number }}
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write        # nécessaire pour créer la Release
+
+env:
+  VERSION: 1.${{ github.run_number }}
 
 jobs:
   apk:
@@ -34,8 +42,10 @@ jobs:
           sed -i 's|<activity|<activity android:screenOrientation="portrait"|' android/app/src/main/AndroidManifest.xml
           sed -i 's|<application|<uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <application|' android/app/src/main/AndroidManifest.xml
 
-      - name: Numéro de version croissant (mises à jour propres)
-        run: sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+      - name: Version (code croissant + nom lisible)
+        run: |
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"$VERSION\"/" android/app/build.gradle
 
       - name: Clé de signature fixe (mises à jour sans désinstaller)
         run: |
@@ -46,7 +56,13 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Stundenzettel-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Release GitHub avec l'APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ github.event.head_commit.message }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk "Stundenzettel-v$VERSION.apk"
+          gh release create "v$VERSION" "Stundenzettel-v$VERSION.apk" \
+            --title "Stundenzettel v$VERSION" \
+            --notes "${NOTES:-Automatischer Build}" \
+            --latest
