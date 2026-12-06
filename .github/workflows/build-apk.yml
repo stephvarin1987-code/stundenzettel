@@ -56,6 +56,16 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
 
+      - name: Signatur prüfen (muss der feste Schlüssel sein)
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          EXPECTED=$(keytool -list -v -keystore signing/debug.keystore -storepass android -alias androiddebugkey | grep -m1 'SHA256:' | awk '{print $2}')
+          ACTUAL=$(keytool -printcert -jarfile "$APK" | grep -m1 'SHA256:' | awk '{print $2}')
+          echo "Erwartet: $EXPECTED"
+          echo "APK     : $ACTUAL"
+          [ -n "$EXPECTED" ] && [ "$EXPECTED" = "$ACTUAL" ] || { echo "::error::APK ist nicht mit dem festen Schlüssel signiert"; exit 1; }
+          echo "SIG=$ACTUAL" >> "$GITHUB_ENV"
+
       - name: Release GitHub avec l'APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,5 +74,5 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk "Stundenzettel-v$VERSION.apk"
           gh release create "v$VERSION" "Stundenzettel-v$VERSION.apk" \
             --title "Stundenzettel v$VERSION" \
-            --notes "${NOTES:-Automatischer Build}" \
+            --notes "${NOTES:-Automatischer Build}"$'\n\n'"Signatur SHA-256: $SIG" \
             --latest
